@@ -1,14 +1,16 @@
+
 import os
 from pathlib import Path
-from sqlite3 import Cursor 
 
-import _mysql_connector
+import mysql.connector
 from dotenv import load_dotenv
+
 
 load_dotenv(Path(__file__).with_name(".env"))
 
-def executar_sql(sql, parametros=());
-    conexao =mysql.connector.connect(
+
+def executar_sql(sql, parametros=()):
+    conexao = mysql.connector.connect(
         host=os.environ["DB_HOST"],
         port=int(os.environ["DB_PORT"]),
         database=os.environ["DB_NAME"],
@@ -18,12 +20,22 @@ def executar_sql(sql, parametros=());
 
     cursor = None
 
-    try: 
-        cursor = conexao.cursor(Dictionary=True)
+    try:
+        cursor = conexao.cursor(dictionary=True)
         cursor.execute(sql, parametros)
-        return cursor.fetchall()
+
+        if cursor.with_rows:
+            return cursor.fetchall()
+
+        conexao.commit()
+
+        return {
+            "id": cursor.lastrowid,
+            "linhas_afetadas": cursor.rowcount
+        }
+
     finally:
         if cursor is not None:
-        cursor.close(
-            conexao.close()
-        )
+            cursor.close()
+
+        conexao.close()
